@@ -15,6 +15,10 @@ export const dsDir = join(root, dsPath);
 /** "product" in Applies to: a decision for the whole product, or a question that reaches every feature. */
 export const PRODUCT = 'product';
 
+/** Sorts IDs and file names by their characters, the same order as a plain sort(), said out loud so no reader
+ * (or linter) takes it for a mistake. */
+export const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
 /** A business rule's Level, from rules.md: "product" holds on every screen of the product, "feature: <flow>" on
  * every screen of that flow, and an empty Level holds only on the screens its Where names. A screen does not
  * repeat an inherited rule: Where names only the screens where the rule shows something of its own. */
@@ -31,8 +35,9 @@ export function ruleLevel(rule) {
 export function tables(text) {
   const out = [];
   const lines = text.split('\n');
-  for (let i = 0; i < lines.length - 1; i++) {
-    if (!lines[i].trim().startsWith('|') || !/^\|[\s|:-]+\|$/.test(lines[i + 1].trim())) continue;
+  let i = 0;
+  while (i < lines.length - 1) {
+    if (!lines[i].trim().startsWith('|') || !/^\|[\s|:-]+\|$/.test(lines[i + 1].trim())) { i++; continue; }
     const head = cells(lines[i]);
     const rows = [];
     let j = i + 2;
@@ -41,7 +46,7 @@ export function tables(text) {
       rows.push(Object.fromEntries(head.map((h, k) => [h, c[k] ?? ''])));
     }
     out.push(rows);
-    i = j - 1;
+    i = j; // go on after the table
   }
   return out;
 }
@@ -228,7 +233,7 @@ export function notBuiltYet(spec) {
 /** A short fingerprint of a feature: its flow file and the screen files its steps land on. A spec review report
  * names it, so the spec check knows the review read this version of the feature and not an older one. */
 export function featureHash(flow) {
-  const files = [flow.file, ...[...new Set(flow.steps.map(x => x.screen).filter(Boolean))].sort().map(s => `spec/screens/${s}.md`)];
+  const files = [flow.file, ...[...new Set(flow.steps.map(x => x.screen).filter(Boolean))].sort(byText).map(s => `spec/screens/${s}.md`)];
   const h = createHash('sha256');
   for (const f of files) if (existsSync(join(root, f))) h.update(readFileSync(join(root, f), 'utf8'));
   return h.digest('hex').slice(0, 12);
@@ -260,7 +265,7 @@ export function structureHash(spec, flow) {
 export function readSpec() {
   const sources = readdirSync(join(specDir, 'sources')).filter(f => f.endsWith('.md') && f !== 'README.md')
     .flatMap(f => (tables(readFileSync(join(specDir, 'sources', f), 'utf8'))[0] ?? []).map(r => ({ ...r, file: `spec/sources/${f}` })));
-  const flows = readdirSync(join(specDir, 'flows')).filter(f => f.endsWith('.md')).sort().map(flow);
+  const flows = readdirSync(join(specDir, 'flows')).filter(f => f.endsWith('.md')).sort(byText).map(flow);
   return {
     goals: table('goals.md'), roles: table('roles.md'), rules: table('rules.md'),
     // Product decisions in decisions.md, then each feature's own decisions, from its flow file.
@@ -268,7 +273,7 @@ export function readSpec() {
     replaced: table('decisions-replaced.md'),
     questions: table('questions.md'), glossary: table('glossary.md'), sources,
     flows,
-    screens: readdirSync(join(specDir, 'screens')).filter(f => f.endsWith('.md')).sort().map(screen),
+    screens: readdirSync(join(specDir, 'screens')).filter(f => f.endsWith('.md')).sort(byText).map(screen),
   };
 }
 
