@@ -3,7 +3,7 @@
 // Usage: npm run handoff
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { dialogShown, list, readSpec, ruleLevel, root, PRODUCT } from './spec.mjs';
+import { byText, dialogShown, list, readSpec, ruleLevel, root, PRODUCT } from './spec.mjs';
 
 const spec = readSpec();
 const byId = new Map([...spec.goals, ...spec.roles, ...spec.rules, ...spec.decisions, ...spec.questions, ...spec.sources].map(r => [r.ID, r]));
@@ -11,7 +11,7 @@ const roleName = id => byId.get(id)?.Role ?? id;
 const day = d => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 // The external rules still "to confirm" behind a list of business rules: a test built on them may change.
 const toConfirm = ids => [...new Set(ids.flatMap(id => (byId.get(id)?.Sources ?? '').split(',').map(x => x.trim())))]
-  .filter(id => /to confirm/i.test(byId.get(id)?.Mark ?? '')).sort();
+  .filter(id => /to confirm/i.test(byId.get(id)?.Mark ?? '')).sort(byText);
 // The facts of an eval row: every column except the ID, who looks, the day, an open dialog and what the screen must show.
 const notFacts = new Set(['Eval', 'Viewer', 'Today', 'Dialog', 'Written', 'Due', 'State', 'Actions']);
 
@@ -138,13 +138,13 @@ for (const s of spec.screens) {
     '',
     '## Decisions behind it',
     '',
-    ...[...cited].filter(id => id.startsWith('D-')).sort().map(id => `- **${id}.** ${byId.get(id).Decision}`),
+    ...[...cited].filter(id => id.startsWith('D-')).sort(byText).map(id => `- **${id}.** ${byId.get(id).Decision}`),
     '',
     '## Open questions',
     '',
     'Built as "meanwhile" says. When the answer comes, the spec changes in one place, and this handoff with it.',
     '',
-    ...[...cited].filter(id => id.startsWith('Q-')).sort().map(id => `- **${id}.** ${byId.get(id).Question} Meanwhile, ${byId.get(id).Meanwhile.charAt(0).toLowerCase()}${byId.get(id).Meanwhile.slice(1)}.`),
+    ...[...cited].filter(id => id.startsWith('Q-')).sort(byText).map(id => `- **${id}.** ${byId.get(id).Question} Meanwhile, ${byId.get(id).Meanwhile.charAt(0).toLowerCase()}${byId.get(id).Meanwhile.slice(1)}.`),
     '',
     '## External rules',
     '',

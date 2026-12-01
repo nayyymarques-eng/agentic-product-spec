@@ -13,7 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
+      # --ignore-scripts: no package may run its own install script on the CI machine (Sonar githubactions:S6505).
+      - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - run: npm run check
       - name: The example design file names only states the spec has
