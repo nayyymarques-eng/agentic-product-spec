@@ -26,13 +26,14 @@ const RULE = /\bBR-\d{2,3}\b/g;
 const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 const tryGit = (...a) => { try { return git(...a); } catch { return null; } };
 
-/** --base takes a commit's hash only, so no argument reaches git as anything but a hash. */
+/** --base takes a commit's hash only, matched against the commits git lists. */
 function pickBase() {
   if (baseArg !== undefined) {
     const sha = /^[0-9a-f]{7,40}$/.exec(baseArg.trim())?.[0];
     if (!sha) { console.log(`SYNC: --base takes a commit hash, not "${baseArg}".`); process.exit(2); }
     if (/^0+$/.test(sha)) return null; // a new branch: GitHub sends all zeros, and there is nothing to compare with
-    return tryGit('rev-parse', '--verify', `${sha}^{commit}`) ? sha : null;
+    // The hash git itself lists, so the argument never reaches a command.
+    return (tryGit('rev-list', '--all') ?? '').split('\n').find(h => h && h.startsWith(sha)) ?? null;
   }
   for (const ref of ['origin/main', 'HEAD~1']) if (tryGit('rev-parse', '--verify', `${ref}^{commit}`)) return ref;
   return null;
