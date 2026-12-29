@@ -10,7 +10,7 @@
 // leaves a decision, every place that uses the decision and still shows the old label fails, with file and line.
 // The same words elsewhere are only listed: most of them mean something else, so nothing swaps them blindly.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { root, tables, list } from './spec.mjs';
 
@@ -23,7 +23,10 @@ const ignore = pkg.productSpec?.syncIgnore ?? [];
 const DECISION = /\bD-\d{2,3}\b/g;
 const RULE = /\bBR-\d{2,3}\b/g;
 
-const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+// git by its own path, not looked up in PATH. These are where Linux, macOS and Homebrew put it.
+const gitPath = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(p => existsSync(p));
+if (!gitPath) { console.log('SYNC: git not found in /usr/bin, /usr/local/bin or /opt/homebrew/bin.'); process.exit(2); }
+const git = (...a) => execFileSync(gitPath, a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 const tryGit = (...a) => { try { return git(...a); } catch { return null; } };
 
 /** --base takes a commit's hash only, matched against the commits git lists. */
