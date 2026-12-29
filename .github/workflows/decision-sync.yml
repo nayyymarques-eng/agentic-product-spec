@@ -1,0 +1,42 @@
+# After a merge to main: if a decision changed, swap its old label where the sync can do it safely, and open a
+# pull request with the swaps and the report. A merge that already synced opens nothing.
+name: Decision sync
+on:
+  push:
+    branches: [main]
+    paths: ['spec/**']
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Sync the decisions that changed in this merge
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          npm run --silent sync -- --base "$BEFORE" --fix > sync-report.txt || true
+          cat sync-report.txt >> "$GITHUB_STEP_SUMMARY"
+          npm run --silent handoff
+      - name: Open a pull request with the swaps
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          if git diff --quiet; then echo "Nothing to swap."; exit 0; fi
+          branch="decision-sync/${SHA::7}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -am "Sync the decisions changed in ${SHA::7}"
+          git push origin "$branch"
+          { echo "The sync swapped old labels in the lines that use a changed decision. Read the report, and reword what it lists for a person or agent (.claude/agents/decision-sync.md)."; echo; echo '```'; cat sync-report.txt; echo '```'; } > body.md
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Sync the decisions changed in ${SHA::7}" -f head="$branch" -f base=main -F body=@body.md

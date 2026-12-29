@@ -12,7 +12,8 @@
     "handoff": "node harness/handoff.mjs",
     "check": "npm run spec && npm run typecheck && npm run behaviour && npm run look",
     "context": "node harness/context.mjs",
-    "design": "node harness/design-check.mjs"
+    "design": "node harness/design-check.mjs",
+    "sync": "node harness/sync.mjs"
   },
   "dependencies": {
     "ai-ready-design-system": "github:nayyymarques-eng/ai-ready-design-system#54ee28961a1bcd40c183cb3a8ff3225aca0db4d2",
@@ -27,6 +28,17 @@
     "typescript": "7.0.2"
   },
   "productSpec": {
-    "designSystem": "node_modules/ai-ready-design-system"
+    "designSystem": "node_modules/ai-ready-design-system",
+    "syncIgnore": [
+      "spec/decisions-replaced.md",
+      "reviews/",
+      "design/log.md",
+      "handoff/",
+      "README.md",
+      "spec/README.md",
+      "AGENTS.md",
+      ".claude/",
+      ".github/"
+    ]
   }
 }
