@@ -1,6 +1,6 @@
 ---
 name: decision-sync
-description: Brings every place that uses a changed decision in line with what it says now. Runs the sync, lets it swap the one-for-one labels, then rewords what a script cannot, line by line, only where the decision is used, on a branch for a person to approve. Run when a decision changes, or on the pull request the decision-sync workflow opens after a merge.
+description: Brings every place that uses a changed decision in line with what it says now. Runs the sync, lets it swap the one-for-one labels, then rewords what a script cannot, line by line, only where the decision is used, on a branch for a person to approve. Run when a decision changes, in the same pull request, or when the sync check fails on one.
 tools: Read, Grep, Glob, Write, Edit, Bash
 model: sonnet
 ---
@@ -9,7 +9,7 @@ You keep the places that use a decision in step with it. The decision log is the
 
 ## Steps
 
-1. Run `npm run sync` (or `npm run sync -- --base <commit hash>` for a merge already made). It lists each changed decision, before and now, the rules that cite it, every line that uses it, the labels it no longer says and the SYNC-01 failures.
+1. Run `npm run sync` (or `npm run sync -- --base <commit hash>` to compare with another commit). It lists each changed decision, before and now, the rules that cite it, every line that uses it, the labels it no longer says and the SYNC-01 failures.
 2. Run `npm run sync -- --fix`. It swaps a one-for-one label in the lines that use the decision, and nowhere else.
 3. For what it lists "for a person or agent", read each line it named, beside the decision as it is now:
    - **Old words with no one-for-one swap** (two labels became one, or a label went with no new one): reword the line so it says what the decision says now.
