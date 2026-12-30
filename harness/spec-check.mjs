@@ -3,8 +3,9 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readdirSync } from 'node:fs';
-import { dialogShown, dsDir, featureHash, list, ruleLevel, structureHash, PRODUCT, readSpec, root } from './spec.mjs';
+import { KIT_VERSION, dialogShown, dsDir, featureHash, list, ruleLevel, structureHash, PRODUCT, readSpec, root } from './spec.mjs';
 
+console.log(`agentic-product-spec ${KIT_VERSION}`);
 const ds = join(dsDir, 'contracts');
 const spec = readSpec();
 const fails = [];

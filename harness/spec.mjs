@@ -12,6 +12,10 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 export const dsPath = pkg.productSpec?.designSystem ?? 'node_modules/ai-ready-design-system';
 export const dsDir = join(root, dsPath);
 
+/** The kit's own version, the same as CHANGELOG.md and the git tag. It stays with the harness when a product copies
+ * it, so a product can say which version of the kit it runs. */
+export const KIT_VERSION = '0.1.1';
+
 /** "product" in Applies to: a decision for the whole product, or a question that reaches every feature. */
 export const PRODUCT = 'product';
 
