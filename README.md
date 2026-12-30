@@ -153,7 +153,7 @@ Once: `npm install`, then `npx playwright install chromium`.
 2. Run `npm run spec` until it passes.
 3. Use it in any of the ways above. An AI tool reads `AGENTS.md` first.
 4. Run `npm run check` on every pull request. `.github/workflows/checks.yml` does it for you.
-5. To block a merge when the spec fails, copy `templates/.github/workflows/spec.yml` into your project's `.github/workflows/`, and set the path to the spec check in its last line. Push it once, so the `spec` check appears on a pull request. Only then mark `spec` as a required status check in the main branch ruleset. A required check that no workflow reports never passes, and nothing can merge.
+5. To block a merge when the spec fails, copy `templates/.github/workflows/spec.yml` into your project's `.github/workflows/`, and set the path to the spec check in its last line. Push it once, so the `spec` check appears on a pull request. Only then mark `spec` as a required status check in the main branch ruleset. A required check that no workflow reports never passes, and nothing can merge. In a private repository, a required check needs GitHub Pro (for a person) or Team (for an organization); on the free plan nothing enforces it.
 
 The smallest start: one flow, the screen it lands on, and five evals.
 

@@ -1,6 +1,6 @@
 {
   "name": "agentic-product-spec",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -15,7 +15,7 @@
     "design": "node harness/design-check.mjs"
   },
   "dependencies": {
-    "ai-ready-design-system": "github:nayyymarques-eng/ai-ready-design-system#54ee28961a1bcd40c183cb3a8ff3225aca0db4d2",
+    "ai-ready-design-system": "github:nayyymarques-eng/ai-ready-design-system#a905bc8d037021a06972665aa1c05b973a99db45",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
