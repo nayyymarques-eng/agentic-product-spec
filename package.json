@@ -1,6 +1,6 @@
 {
   "name": "agentic-product-spec",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -12,7 +12,8 @@
     "handoff": "node harness/handoff.mjs",
     "check": "npm run spec && npm run typecheck && npm run behaviour && npm run look",
     "context": "node harness/context.mjs",
-    "design": "node harness/design-check.mjs"
+    "design": "node harness/design-check.mjs",
+    "sync": "node harness/sync.mjs"
   },
   "dependencies": {
     "ai-ready-design-system": "github:nayyymarques-eng/ai-ready-design-system#a905bc8d037021a06972665aa1c05b973a99db45",
@@ -27,6 +28,17 @@
     "typescript": "7.0.2"
   },
   "productSpec": {
-    "designSystem": "node_modules/ai-ready-design-system"
+    "designSystem": "node_modules/ai-ready-design-system",
+    "syncIgnore": [
+      "spec/decisions-replaced.md",
+      "reviews/",
+      "design/log.md",
+      "handoff/",
+      "README.md",
+      "spec/README.md",
+      "AGENTS.md",
+      ".claude/",
+      ".github/"
+    ]
   }
 }

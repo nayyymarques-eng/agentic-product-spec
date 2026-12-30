@@ -173,7 +173,7 @@ const citing = [
   ...[...spec.flows, ...spec.screens].map(x => [{ ID: x.name, text: readFileSync(join(root, x.file), 'utf8') }, x.file]),
 ];
 for (const [row, file] of citing) for (const id of Object.values(row).join(' ').match(/\bD-\d{2,3}\b/g) ?? []) {
-  if (gone.has(id)) fail('SPEC-11', `${row.ID} cites ${id}, which was replaced by ${gone.get(id)['Replaced by']}`, file);
+  if (gone.has(id)) fail('SPEC-11', `${row.ID ?? row.Term} cites ${id}, which was replaced by ${gone.get(id)['Replaced by']}`, file);
 }
 
 // SPEC-12: an open question stays inside one feature, a flow and the screens its steps land on. A question that

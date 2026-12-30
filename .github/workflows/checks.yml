@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -25,3 +27,7 @@ jobs:
         run: npm run design
       - name: The handoff matches the spec
         run: npm run handoff && git diff --exit-code handoff/
+      - name: Every place that uses a changed decision says what it says now
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: npm run sync -- --base "$BASE"

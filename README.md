@@ -40,6 +40,7 @@ The spec is written once and used in several ways. Each one reads the same files
 | Start from what you have | For a product that already exists: write the flow of one task as the product does it today, from the code and the screens. A person confirms which of those behaviours were chosen on purpose; those become decisions, and the ones nobody can explain become questions. Then the next task. |
 | QA | Run the evals against the built screen (`npm run behaviour`). Each failure names the eval and what differs from the spec. |
 | Review before merging | Before a change merges into the spec, a synthetic user reads the feature as each role, against the external rules and the persona sheets, three times; the findings two runs agree on are kept (`reviews/README.md`). A finding becomes an open question only if no rule or decision answers it, a builder would have to guess, and it was not answered before; a round where none passes is ready to build. |
+| Sync a changed decision | When a decision changes, `npm run sync` lists every line that uses it: the lines that name it, the rules that cite it, the screen states that apply those rules and the code that draws them. A place that still shows a label the decision no longer says fails (SYNC-01). `npm run sync -- --fix` swaps a one-for-one label in those lines only; rewording goes to `.claude/agents/decision-sync.md`. The check runs on every pull request, so a change that leaves an old label cannot pass. See "Sync a changed decision" below. |
 | Keep the external rules current | Optional, for products whose external rules change often, such as regulated ones. The rules watch (`.claude/agents/rules-watch.md`) reads the sources on a schedule and lists everything that depends on a rule that changed. It belongs to the spec: a synthetic user reads the rules from here. |
 | Keep the design in step | Optional, for teams whose design file changes faster than the spec. Whoever changes a screen logs from, to and why in `design/log.md`, each frame is titled with the state it draws, and `npm run design` lists what the spec does not have yet. A round of design changes ends with a pull request to the spec the same day (`.claude/agents/design-sync.md`). See "Keep the design in step" below. |
 | Hand it to the backend | `npm run handoff` writes the rules, the flow and one acceptance test per eval, for whoever builds the backend. |
@@ -92,6 +93,7 @@ Each break below was made on purpose, one at a time. Each line is what the check
 | Extend can be used before the reason is written | `BEH-05 E-07 ("Extend" is primary, the spec says primary, disabled)` |
 | The code has a state the spec does not have | `BEH-08 code (the code has ST-14, which the spec does not)` |
 | A rule a state applies is named nowhere in the code | `BEH-09 code (BR-06 is applied by a state, and named nowhere in src/request.ts or screens/request.tsx)` |
+| D-02's label changed from "overdue" to "late", and nothing else changed | `SYNC-01 screens/request.tsx:31 still says "overdue", which D-02 no longer says (ST-03)`, and 11 more lines: the rule, the glossary, the decision's own Expected, the states and the code. The other checks all passed, because the spec and the code still agreed with each other |
 | A rule cites a decision that was replaced | `SPEC-11 (BR-02 cites D-03, which was replaced by D-09)` |
 | An open question reaches a second flow | `SPEC-12 (Q-01 reaches beyond one feature (answer-a-request, close-a-request, request); answer it, as a decision, before this merges)` |
 | A rule has no eval | `SPEC-13 (BR-09 has no eval; add an eval on a state that applies it, or a flow eval)` |
@@ -157,6 +159,21 @@ Once: `npm install`, then `npx playwright install chromium`.
 
 The smallest start: one flow, the screen it lands on, and five evals.
 
+## Sync a changed decision
+
+A decision is written once and used in many places: the rules that cite it, the screens whose states apply those rules, the code that draws them, the glossary. The other checks compare those places with each other, so when a decision changes and nothing else does, they still agree with each other and pass. The sync compares them with the decision.
+
+1. **Every place that uses a decision names it, or names a rule that cites it.** That is what the IDs are for. A screen state names the rules it applies; the code names the states and rules it draws. A place that names nothing is invisible to the sync, as it is to a search.
+2. **A decision quotes its labels.** D-02 says a request is marked "overdue". The quoted words are what the sync follows.
+3. **On every pull request, `npm run sync`** compares the decisions with main. For each one that changed, it lists every line that uses it, and fails on each of those lines that still shows a label the decision no longer says (SYNC-01). The same words in lines that do not use the decision are only counted: most of them mean something else.
+4. **`npm run sync -- --fix`** swaps the old label for the new one, in its case (Overdue → Late), only in the lines that use the decision, only when one label became one other, and never inside a `{word}` or a name in code. Then `npm run handoff` and `npm run check`. A renamed state changes the feature's structure, so the spec check asks for a new review, as for any other change.
+5. **The rest is for a person or an agent** (`.claude/agents/decision-sync.md`): a decision reworded with no label, two labels that became one, a new label that already means something else where the decision is used (the sync warns: "late" already says "Answered late"), and a design file.
+6. **The sync runs before the merge, not after.** `checks.yml` runs it on every pull request, against the branch it merges into, so a decision and the places that use it change in the same pull request, and main never holds a decision that its screens contradict. Nothing opens a pull request by itself, and no repository setting is needed.
+
+It came from a question on the write-up: does anything catch a screen that still uses the old label after the decision log changes? Before the sync, nothing did, if the decision changed alone. It was tried on a copy of a real product that uses this kit: only places that cited the decision's ID were found (none before they were tagged, three of three after), two related texts that cited nothing were missed, and 27 of 29 matches for the old words elsewhere were unrelated. That is why the sync follows IDs, not words, and swaps nothing outside them.
+
+What it does not do: it sees only this repository. A design file, a help page or another repository is synced only if it cites the ID and something runs the sync there. It does not judge whether a reworded decision still holds in a line that uses it; it lists the line.
+
 ## Keep the design in step
 
 Optional. The spec leads and the design follows: a screen is built from the spec. But the spec is still being shaped, and much of that shaping happens in the design file. When the spec lags, whoever builds the screen finds the difference later, by accident, and nobody remembers why it changed. The rule is simple: **when the design changes, the spec changes the same day, with its why.** Each team plugs in its own design tool.
@@ -197,6 +214,7 @@ The drawing review was then tried on 12 of those boards, against the spec from b
 - The behaviour check looks at the screen once per eval, as a still screen. It does not click through the flow, or test timing, focus or the keyboard.
 - It does not test usability or say what to build.
 - It was built on one flow and one screen of a made-up product, by one person working alone. It has not been tried on a large product or by a team: who may change which part of the spec, who approves each change, and how two people working on the same decision agree are still open.
+- The sync follows IDs. A place that shows a decision's words and names neither the decision nor a rule that cites it is not synced: tag it, or the sync cannot see it.
 - The design log only works if whoever decides writes the row when they decide; nothing makes "the same day" happen on its own. The checks list what is waiting, and the drawing review catches part of what nobody logged.
 - The drawing review needs an image of each changed frame. Exporting them from the design tool is each team's own script or plugin, and the kit does not ship one.
 - It covers how the product behaves. Setting up and running it (app stores, payments, the backend's infrastructure, releases) is not covered.
