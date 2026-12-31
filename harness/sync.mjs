@@ -9,10 +9,10 @@
 // that draws it) that applies such a rule. The words a decision quotes ("overdue") are its labels. When a label
 // leaves a decision, every place that uses the decision and still shows the old label fails, with file and line.
 // The same words elsewhere are only listed: most of them mean something else, so nothing swaps them blindly.
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { root, tables, list } from './spec.mjs';
+import { changedDecisions, git, pickBase, readNow } from './changed.mjs';
 
 const args = process.argv.slice(2);
 const fix = args.includes('--fix');
@@ -23,68 +23,12 @@ const ignore = pkg.productSpec?.syncIgnore ?? [];
 const DECISION = /\bD-\d{2,3}\b/g;
 const RULE = /\bBR-\d{2,3}\b/g;
 
-// git by its own path, not looked up in PATH. These are where Linux, macOS and Homebrew put it.
-const gitPath = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(p => existsSync(p));
-if (!gitPath) { console.log('SYNC: git not found in /usr/bin, /usr/local/bin or /opt/homebrew/bin.'); process.exit(2); }
-const git = (...a) => execFileSync(gitPath, a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-const tryGit = (...a) => { try { return git(...a); } catch { return null; } };
-
-/** --base takes a commit's hash only, matched against the commits git lists. */
-function pickBase() {
-  if (baseArg !== undefined) {
-    const sha = /^[0-9a-f]{7,40}$/.exec(baseArg.trim())?.[0];
-    if (!sha) { console.log(`SYNC: --base takes a commit hash, not "${baseArg}".`); process.exit(2); }
-    if (/^0+$/.test(sha)) return null; // a new branch: GitHub sends all zeros, and there is nothing to compare with
-    // The hash git itself lists, so the argument never reaches a command.
-    return (tryGit('rev-list', '--all') ?? '').split('\n').find(h => h && h.startsWith(sha)) ?? null;
-  }
-  for (const ref of ['origin/main', 'HEAD~1']) if (tryGit('rev-parse', '--verify', `${ref}^{commit}`)) return ref;
-  return null;
-}
-
-/** Every decision row in a version of the spec: the product log and each flow's own log. */
-function decisionsAt(read, flowFiles) {
-  const rows = [];
-  for (const file of ['spec/decisions.md', ...flowFiles]) {
-    const text = read(file);
-    if (!text) continue;
-    for (const t of tables(text)) for (const r of t) if (/^D-\d{2,3}$/.test(r.ID ?? '') && r.Decision) rows.push({ ...r, file });
-  }
-  return new Map(rows.map(r => [r.ID, r]));
-}
-
-const quotes = s => [...(s ?? '').matchAll(/"([^"{}]+)"/g)].map(m => m[1].trim()).filter(Boolean);
-const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-
-const base = pickBase();
+let base;
+try { base = pickBase(baseArg); } catch (e) { console.log(`SYNC: ${e.message}.`); process.exit(2); }
 if (!base) { console.log('SYNC: no earlier commit to compare with, so nothing to sync.'); process.exit(0); }
 
 const tracked = git('ls-files').split('\n').filter(f => f && !ignore.some(p => f === p || f.startsWith(p)));
-const flowsNow = tracked.filter(f => /^spec\/flows\/.+\.md$/.test(f));
-const flowsThen = (tryGit('ls-tree', '--name-only', base, 'spec/flows/') ?? '').split('\n').filter(f => f.endsWith('.md'));
-const readNow = f => { try { return readFileSync(join(root, f), 'utf8'); } catch { return null; } };
-const then = decisionsAt(f => tryGit('show', `${base}:${f}`), flowsThen);
-const now = decisionsAt(readNow, flowsNow);
-const replacedNow = new Map((tables(readNow('spec/decisions-replaced.md') ?? '')[0] ?? []).map(r => [r.ID, r]));
-
-// What changed: the text, a replacement, or a deletion. The new text is the decision's own, or its replacement's.
-const changed = [];
-for (const [id, old] of then) {
-  const cur = now.get(id);
-  if (cur && cur.Decision === old.Decision) continue;
-  const by = replacedNow.get(id)?.['Replaced by'];
-  const next = cur ?? (by ? now.get(by) : null);
-  let how = 'deleted';
-  if (cur) how = 'reworded';
-  else if (by) how = `replaced by ${by}`;
-  const before = quotes(old.Decision);
-  const after = quotes(next?.Decision);
-  changed.push({
-    id, how, old: old.Decision, next: next?.Decision ?? '',
-    gone: before.filter(q => !after.some(a => same(a, q))),
-    came: after.filter(q => !before.some(b => same(b, q))),
-  });
-}
+const changed = changedDecisions(base);
 if (!changed.length) { console.log(`SYNC: no decision changed since ${base}.`); process.exit(0); }
 
 // The rules that cite each changed decision, read from the spec as it is now.
