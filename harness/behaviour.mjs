@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { dialogShown, dsPath, list, readSpec, root, notBuiltYet } from './spec.mjs';
 import { renderExamples, out } from './render.mjs';
+import { changedDecisions, pickBase } from './changed.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ds = dsPath;
@@ -30,12 +31,29 @@ function readPage() {
     banner: banner ? { tone: [...banner.classList].find(c => c.startsWith('banner--'))?.slice(8) ?? 'info', text: text(banner) } : null,
     dialog: dialog ? text(dialog.querySelector('.dialog__title')) : null,
     buttons, body: text(document.body),
+    // What a person sees: innerText leaves out what is hidden, such as a closed dialog.
+    visible: document.body.innerText.replace(/\s+/g, ' ').trim(),
   };
 }
+
+/** The quoted labels that left a decision since the base commit (SYNC_BASE, or origin/main), each with its decision.
+ * None when there is no git history to compare with: the behaviour check works without one. */
+function oldLabels() {
+  let base = null;
+  try { base = pickBase(process.env.SYNC_BASE); } catch { return []; }
+  if (!base) return [];
+  return changedDecisions(base).flatMap(c => c.gone.map(word => ({ word, id: c.id })));
+}
+
+/** Where a word shows as a word, in any case: "Overdue" in "Overdue by 1 day", not "due" in "overdue". */
+const showsWord = (text, word) => new RegExp(`(?<![\\w-])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i').test(text);
 
 export async function checkBehaviour() {
   const spec = readSpec();
   const fails = [];
+  // SYNC-02: an old label still on a built screen. A warning, not a failure: the word can mean something else there.
+  const oldWords = oldLabels();
+  const stillShows = new Map();
   let checked = 0;
   rmSync(out, { recursive: true, force: true });
   const browser = await chromium.launch();
@@ -79,6 +97,11 @@ export async function checkBehaviour() {
 
       await page.goto(pathToFileURL(file).href);
       const got = await page.evaluate(readPage);
+      for (const { word, id } of oldWords) if (showsWord(got.visible, word)) {
+        const key = `${screen.name}\u0000${word}\u0000${id}`;
+        if (!stillShows.has(key)) stillShows.set(key, []);
+        stillShows.get(key).push(ex);
+      }
       // BEH-01: the screen shows the state the spec names.
       if (got.state !== row.State) { fail('BEH-01', ex, `the screen is in ${got.state}, the spec says ${row.State}`); continue; }
       // BEH-02: the template.
@@ -117,11 +140,16 @@ export async function checkBehaviour() {
     }
   }
   await browser.close();
-  return { fails, checked, waiting };
+  const warnings = [...stillShows].map(([key, evals]) => {
+    const [name, word, id] = key.split('\u0000');
+    return `SYNC-02 ${name} still shows "${word}", which ${id} no longer says, in ${evals.length} eval(s): ${evals.slice(0, 5).join(', ')}${evals.length > 5 ? `, and ${evals.length - 5} more` : ''}. A warning: check whether it means ${id}'s old label, and if so change it and tag the place with an ID  ← screens/${name}.tsx`;
+  });
+  return { fails, checked, waiting, warnings };
 }
 
-const { fails, checked, waiting } = await checkBehaviour();
+const { fails, checked, waiting, warnings } = await checkBehaviour();
 console.log(`Behaviour: ${checked} evals checked.`);
+if (warnings.length) console.log(`Old labels on the built screens, a warning, not a failure:\n${warnings.join('\n')}`);
 if (waiting.length) console.log(`Not built yet, so not checked: ${waiting.join('; ')}. Remove the mark in the pull request that builds it.`);
 if (fails.length) { console.log(fails.join('\n')); console.log(`FAIL: ${fails.length}`); process.exit(1); }
 console.log('PASS: BEH-01 to BEH-09');

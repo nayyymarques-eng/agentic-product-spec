@@ -23,6 +23,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - run: npm run check
+        env:
+          # The behaviour check warns when a label that left a decision since this commit still shows on a screen.
+          SYNC_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       - name: The example design file names only states the spec has
         run: npm run design
       - name: The handoff matches the spec

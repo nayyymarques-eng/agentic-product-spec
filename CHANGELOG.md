@@ -2,6 +2,11 @@
 
 Each version is a git tag (`v0.1.0`, `v0.1.1`). `npm run spec` prints the version on its first line, so a product that copies the kit can say which version it runs. A change to how the kit works gets a new minor version; a fix gets a new patch.
 
+## 0.3.0, 2026-12-31
+
+- The behaviour check also reads the text a person sees on every built screen, and warns (SYNC-02) where a label that left a decision still shows, with the evals it shows in. It catches a label written into the screen with no ID, which the sync cannot see. A warning, not a failure: the same word can mean something else there. In CI it compares with the branch the pull request merges into (`SYNC_BASE`).
+- `harness/changed.mjs`: which decisions changed, and which labels left them, shared by the sync and the behaviour check.
+
 ## 0.2.0, 2026-12-30
 
 - `npm run sync`: when a decision changes, it lists every line that uses it (lines that name it, the rules that cite it, the screen states that apply those rules, the code that draws them) and fails on one that still shows a quoted label the decision no longer says (SYNC-01). It runs on every pull request in `checks.yml`.

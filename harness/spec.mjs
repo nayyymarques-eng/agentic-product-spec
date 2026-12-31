@@ -14,7 +14,7 @@ export const dsDir = join(root, dsPath);
 
 /** The kit's own version, the same as CHANGELOG.md and the git tag. It stays with the harness when a product copies
  * it, so a product can say which version of the kit it runs. */
-export const KIT_VERSION = '0.2.0';
+export const KIT_VERSION = '0.3.0';
 
 /** "product" in Applies to: a decision for the whole product, or a question that reaches every feature. */
 export const PRODUCT = 'product';
